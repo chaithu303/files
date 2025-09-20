@@ -1,0 +1,109 @@
+Dockerfile
+----------
+Base Image---> OS/node/java/python
+Application Code--> Host os directory to Base image os directory 
+Commands--> buliding/deployment
+
+Types of Dockerfiles
+----------------------
+1. Single stage --->building of project --> static deployment
+2. Multi stage --> building and production --> dynamic deployment
+
+Exp: containeraize react application using Single stage
+--------------------------------------------------------
+Step1: create react application
+
+npm create vite@latest dockerex
+ cd dockerex    
+  npm install    
+  npm run dev 
+
+Step2: Configure docker in VSCode (terminal/browser)
+
+-add docker extension in the vscode
+-complete docker authentication
+docker login docker.io 
+
+Step3: create Dockerfile in the projetc root directory
+
+FROM node:20
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+EXPOSE 5173
+CMD ["npm", "run", "dev"]
+
+step4: conver project into docker image
+
+docker build -t my-docker-ex .
+
+step4: run docker image
+
+docker run -p 5173:5173 my-docker-ex
+docker ps
+docker stop 39eb4d862da7
+docker run -p 5173:5173 my-docker-ex npm run dev -- --host
+
+step5: push docker image into dockerhub
+
+docker images
+docker tag my-docker-ex drsuneethabulla/my-docker-ex:latest
+docker push drsuneethabulla/my-docker-ex:latest
+
+
+Exp: containeraize react application using Multi stage
+-------------------------------------------------------
+
+
+Step3: create Dockerfile in the projetc root directory
+
+
+# -------- Stage 1: Build with Vite --------
+FROM node:18-alpine AS builder
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+
+RUN npm run build
+
+# -------- Stage 2: Serve with Nginx --------
+FROM nginx:alpine
+
+# Remove default Nginx content
+RUN rm -rf /usr/share/nginx/html/*
+
+# Copy build output to Nginx public directory
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+# Optional: Custom Nginx config (uncomment if needed)
+# COPY nginx.conf /etc/nginx/nginx.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
+
+
+
+step4: conver project into docker image
+
+docker build -t my-docker-ex-multi .
+
+step5: run docker image
+
+docker run -d -p 3000:80 my-docker-ex-multi
+
+step6: push docker image into dockerhub
+
+docker images
+docker tag my-docker-ex-multi drsuneethabulla/my-docker-ex-multi:latest
+docker push drsuneethabulla/my-docker-ex-multi:latest
+
+
+
+
+
